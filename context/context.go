@@ -179,7 +179,7 @@ func ObtainRequiredSharedData(Sharedids []string, response []models.SharedDataUd
 		Allkeys = append(Allkeys, k)
 	}
 
-	for j := 0; j < len(Sharedids); j++ {
+	for j := range Sharedids {
 		for i := 0; i < len(Allkeys); i++ {
 			if strings.Contains(Allkeys[i], Sharedids[j]) {
 				MatchedKeys[counter] = Allkeys[i]
@@ -190,7 +190,7 @@ func ObtainRequiredSharedData(Sharedids []string, response []models.SharedDataUd
 
 	shared_Data := make([]models.SharedDataUdm, len(MatchedKeys))
 	if len(MatchedKeys) != 1 {
-		for i := 0; i < len(MatchedKeys); i++ {
+		for i := range MatchedKeys {
 			shared_Data[i] = sharedSubsDataMap[MatchedKeys[i]]
 		}
 	} else {
