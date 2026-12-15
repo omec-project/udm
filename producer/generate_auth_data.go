@@ -60,7 +60,7 @@ func aucSQN(opc, k, auts, rand []byte) ([]byte, []byte) {
 		return nil, nil
 	}
 
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		SQNms[i] = AK[i] ^ ConcSQNms[i]
 	}
 

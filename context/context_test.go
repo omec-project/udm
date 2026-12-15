@@ -314,7 +314,7 @@ func TestGetOrSetUdrUri_RecoversAfterFailure(t *testing.T) {
 		return testUdrUri
 	}
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if got := ue.GetOrSetUdrUri(fetch); got != "" {
 			t.Errorf("call %d: expected empty URI during failure, got %q", i+1, got)
 		}
@@ -347,14 +347,14 @@ func TestGetOrSetUdrUri_ConcurrentCallsResultInSingleFetch(t *testing.T) {
 	const n = 20
 	results := make([]string, n)
 	done := make(chan int, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		go func(idx int) {
 			results[idx] = ue.GetOrSetUdrUri(fetch)
 			done <- idx
 		}(i)
 	}
 	close(start)
-	for i := 0; i < n; i++ {
+	for range n {
 		<-done
 	}
 
