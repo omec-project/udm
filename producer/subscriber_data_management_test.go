@@ -43,7 +43,11 @@ func TestIndividualSmSubsDataFromResponseHandlesArrayVariant(t *testing.T) {
 	if problemDetails != nil {
 		t.Fatalf("expected no problem details, got %#v", problemDetails)
 	}
-	if len(actual) != 1 || actual[0].SingleNssai.GetSst() != expected[0].SingleNssai.GetSst() {
+	if len(actual) != 1 {
+		t.Fatalf("expected array variant to be returned unchanged, got %#v", actual)
+	}
+	actualSnssai, expectedSnssai := actual[0].GetSingleNssai(), expected[0].GetSingleNssai()
+	if actualSnssai.GetSst() != expectedSnssai.GetSst() {
 		t.Fatalf("expected array variant to be returned unchanged, got %#v", actual)
 	}
 }
@@ -58,7 +62,11 @@ func TestIndividualSmSubsDataFromResponseHandlesExtendedVariant(t *testing.T) {
 	if problemDetails != nil {
 		t.Fatalf("expected no problem details, got %#v", problemDetails)
 	}
-	if len(actual) != 1 || actual[0].SingleNssai.GetSst() != expected[0].SingleNssai.GetSst() {
+	if len(actual) != 1 {
+		t.Fatalf("expected extended variant to be returned unchanged, got %#v", actual)
+	}
+	actualSnssai, expectedSnssai := actual[0].GetSingleNssai(), expected[0].GetSingleNssai()
+	if actualSnssai.GetSst() != expectedSnssai.GetSst() {
 		t.Fatalf("expected extended variant to be returned unchanged, got %#v", actual)
 	}
 }

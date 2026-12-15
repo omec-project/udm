@@ -145,7 +145,7 @@ func ConfirmAuthDataProcedure(authEvent models.AuthEvent, supi string) (problemD
 func parseAuthKeys(authSubs *models.AuthenticationSubscription) (k, op, opc []byte, hasK, hasOP, hasOPC bool, problemDetails *models.ProblemDetails) {
 	k, op, opc = make([]byte, 16), make([]byte, 16), make([]byte, 16)
 
-	if authSubs.EncPermanentKey == nil {
+	if !authSubs.HasEncPermanentKey() {
 		problemDetails = utils.ProblemDetailsWithCause("Authentication rejected", http.StatusForbidden, "", utils.CauseAuthenticationRejected)
 		logger.UeauLog.Errorln("Nil PermanentKey")
 		return k, op, opc, hasK, hasOP, hasOPC, problemDetails
@@ -167,7 +167,7 @@ func parseAuthKeys(authSubs *models.AuthenticationSubscription) (k, op, opc []by
 	hasK = true
 	var invalidOPCDetail string
 
-	if authSubs.EncOpcKey != nil && authSubs.GetEncOpcKey() != "" {
+	if authSubs.GetEncOpcKey() != "" {
 		opcStr := authSubs.GetEncOpcKey()
 		if len(opcStr) == opcStrLen {
 			decodedOPC, decodeErr := hex.DecodeString(opcStr)
@@ -187,7 +187,7 @@ func parseAuthKeys(authSubs *models.AuthenticationSubscription) (k, op, opc []by
 	}
 
 	if !hasOPC {
-		if authSubs.EncTopcKey != nil && authSubs.GetEncTopcKey() != "" {
+		if authSubs.GetEncTopcKey() != "" {
 			opStr := authSubs.GetEncTopcKey()
 			if len(opStr) == opStrLen {
 				decodedOP, decodeErr := hex.DecodeString(opStr)
@@ -283,7 +283,8 @@ func GenerateAuthDataProcedure(authInfoRequest models.AuthenticationInfoRequest,
 		}
 	}
 
-	sqnStr := strictHex(authSubs.SequenceNumber.GetSqn(), 12)
+	sequenceNumber, _ := authSubs.GetSequenceNumberOk()
+	sqnStr := strictHex(sequenceNumber.GetSqn(), 12)
 	logger.UeauLog.Debugln("sqnStr", sqnStr)
 	sqn, err := hex.DecodeString(sqnStr)
 	if err != nil {
@@ -310,15 +311,15 @@ func GenerateAuthDataProcedure(authInfoRequest models.AuthenticationInfoRequest,
 	}
 
 	// re-synchroniztion
-	if authInfoRequest.ResynchronizationInfo != nil {
-		Auts, deCodeErr := hex.DecodeString(authInfoRequest.ResynchronizationInfo.Auts)
+	if resynchronizationInfo, ok := authInfoRequest.GetResynchronizationInfoOk(); ok {
+		Auts, deCodeErr := hex.DecodeString(resynchronizationInfo.GetAuts())
 		if deCodeErr != nil {
 			problemDetails = utils.ProblemDetailsWithCause("Authentication rejected", http.StatusForbidden, deCodeErr.Error(), utils.CauseAuthenticationRejected)
 			logger.UeauLog.Errorln("err", deCodeErr)
 			return nil, problemDetails
 		}
 
-		randHex, deCodeErr := hex.DecodeString(authInfoRequest.ResynchronizationInfo.Rand)
+		randHex, deCodeErr := hex.DecodeString(resynchronizationInfo.GetRand())
 		if deCodeErr != nil {
 			problemDetails = utils.ProblemDetailsWithCause("Authentication rejected", http.StatusForbidden, deCodeErr.Error(), utils.CauseAuthenticationRejected)
 			logger.UeauLog.Errorln("err", deCodeErr)
@@ -432,7 +433,7 @@ func GenerateAuthDataProcedure(authInfoRequest models.AuthenticationInfoRequest,
 		// derive XRES*
 		key := append(CK, IK...)
 		FC := ueauth.FC_FOR_RES_STAR_XRES_STAR_DERIVATION
-		P0 := []byte(authInfoRequest.ServingNetworkName)
+		P0 := []byte(authInfoRequest.GetServingNetworkName())
 		P1 := RAND
 		P2 := RES
 
@@ -446,7 +447,7 @@ func GenerateAuthDataProcedure(authInfoRequest models.AuthenticationInfoRequest,
 
 		// derive Kausf
 		FC = ueauth.FC_FOR_KAUSF_DERIVATION
-		P0 = []byte(authInfoRequest.ServingNetworkName)
+		P0 = []byte(authInfoRequest.GetServingNetworkName())
 		P1 = SQNxorAK
 		kdfValForKausf, err := ueauth.GetKDFValue(key, FC, P0, ueauth.KDFLen(P0), P1, ueauth.KDFLen(P1))
 		if err != nil {
@@ -466,7 +467,7 @@ func GenerateAuthDataProcedure(authInfoRequest models.AuthenticationInfoRequest,
 		// derive CK' and IK'
 		key := append(CK, IK...)
 		FC := ueauth.FC_FOR_CK_PRIME_IK_PRIME_DERIVATION
-		P0 := []byte(authInfoRequest.ServingNetworkName)
+		P0 := []byte(authInfoRequest.GetServingNetworkName())
 		P1 := SQNxorAK
 		kdfVal, err := ueauth.GetKDFValue(key, FC, P0, ueauth.KDFLen(P0), P1, ueauth.KDFLen(P1))
 		if err != nil {

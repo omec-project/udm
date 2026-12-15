@@ -157,7 +157,7 @@ func SendNFInstancesUDR(id string, types int) string {
 	if err != nil {
 		logger.Handlelog.Error(err.Error())
 	}
-	if self.EnableNrfCaching && (result == nil || len(result.NfInstances) == 0) {
+	if self.EnableNrfCaching && (result == nil || len(result.GetNfInstances()) == 0) {
 		client := Nnrf_NFDiscovery.NewAPIClient(Nnrf_NFDiscovery.NewConfiguration())
 		param := buildSearchNFInstancesRequest(context.Background(), client, targetNfType, requestNfType, configure)
 		directResult, directErr := SendNfDiscoveryToNrf(context.Background(), self.NrfUri, targetNfType, requestNfType, param)
@@ -171,7 +171,7 @@ func SendNFInstancesUDR(id string, types int) string {
 	if result == nil {
 		return ""
 	}
-	for _, profile := range result.NfInstances {
+	for _, profile := range result.GetNfInstances() {
 		return util.SearchNFServiceUri(profile, models.SERVICENAME_NUDR_DR, models.NFSERVICESTATUS_REGISTERED)
 	}
 	return ""

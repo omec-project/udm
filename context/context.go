@@ -145,8 +145,8 @@ func (context *UDMContext) ManageSmData(smDatafromUDR []models.SessionManagement
 		smDataMap[singleNssaiStr] = smSubscriptionData
 		// sNssaiList = append(sNssaiList, singleNssaiStr)
 		dnnConfigurations := make(map[string]models.DnnConfiguration)
-		if smSubscriptionData.DnnConfigurations != nil {
-			dnnConfigurations = *smSubscriptionData.DnnConfigurations
+		if smSubscriptionData.HasDnnConfigurations() {
+			dnnConfigurations = smSubscriptionData.GetDnnConfigurations()
 		}
 		AllDnns[idx] = dnnConfigurations
 		if strings.Contains(singleNssaiStr, snssaiFromReq) {
@@ -165,7 +165,7 @@ func (context *UDMContext) ManageSmData(smDatafromUDR []models.SessionManagement
 func MappingSharedData(sharedDatafromUDR []models.SharedDataUdm) (mp map[string]models.SharedDataUdm) {
 	sharedSubsDataMap := make(map[string]models.SharedDataUdm)
 	for _, sharedData := range sharedDatafromUDR {
-		sharedSubsDataMap[sharedData.SharedDataId] = sharedData
+		sharedSubsDataMap[sharedData.GetSharedDataId()] = sharedData
 	}
 	return sharedSubsDataMap
 }
@@ -202,9 +202,9 @@ func ObtainRequiredSharedData(Sharedids []string, response []models.SharedDataUd
 // Returns the  SUPI from the SUPI list (SUPI list contains either a SUPI or a NAI)
 func GetCorrespondingSupi(list models.IdentityData) (id string) {
 	var identifier string
-	for i := 0; i < len(list.GetSupiList()); i++ {
-		if strings.Contains(list.SupiList[i], "imsi") {
-			identifier = list.SupiList[i]
+	for _, supi := range list.GetSupiList() {
+		if strings.Contains(supi, "imsi") {
+			identifier = supi
 		}
 	}
 	return identifier
@@ -449,7 +449,7 @@ func (ue *UdmUeContext) SameAsStoredGUAMI3gpp(inGuami models.Guami) bool {
 	if ue.Amf3GppAccessRegistration == nil {
 		return false
 	}
-	ug := ue.Amf3GppAccessRegistration.Guami
+	ug := ue.Amf3GppAccessRegistration.GetGuami()
 	return guamiEqual(ug, inGuami)
 }
 
@@ -457,7 +457,7 @@ func (ue *UdmUeContext) SameAsStoredGUAMINon3gpp(inGuami models.Guami) bool {
 	if ue.AmfNon3GppAccessRegistration == nil {
 		return false
 	}
-	ug := ue.AmfNon3GppAccessRegistration.Guami
+	ug := ue.AmfNon3GppAccessRegistration.GetGuami()
 	return guamiEqual(ug, inGuami)
 }
 
