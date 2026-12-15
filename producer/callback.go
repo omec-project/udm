@@ -29,7 +29,7 @@ func HandleDataChangeNotificationToNFRequest(request *httpwrapper.Request) *http
 	logger.CallbackLog.Infoln("handle DataChangeNotificationToNF")
 	dataChangeNotify := request.Body.(models.DataChangeNotify)
 	supi := request.Params["supi"]
-	problemDetails := callback.DataChangeNotificationProcedure(dataChangeNotify.NotifyItems, supi)
+	problemDetails := callback.DataChangeNotificationProcedure(dataChangeNotify.GetNotifyItems(), supi)
 	if problemDetails != nil {
 		return httpwrapper.NewResponse(int(problemDetails.GetStatus()), nil, problemDetails)
 	} else {

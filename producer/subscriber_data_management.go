@@ -197,7 +197,7 @@ func getIdTranslationResultProcedure(gpsi string) (response *models.IdTranslatio
 	defer closeResponseBody(logger.SdmLog, res, "GetIdentityData")
 
 	if res.StatusCode == http.StatusOK {
-		if idTranslationResultResp.SupiList != nil {
+		if idTranslationResultResp.HasSupiList() {
 			// GetCorrespondingSupi get corresponding Supi(here IMSI) matching the given Gpsi from the queried SUPI list from UDR
 			idTranslationResult.SetSupi(udm_context.GetCorrespondingSupi(*idTranslationResultResp))
 			idTranslationResult.SetGpsi(gpsi)
@@ -503,7 +503,9 @@ func getSmDataProcedure(supi, plmnID, dnn, snssai, supportedFeatures string) (
 		case snssai != "" && dnn == "":
 			udmUe.SmSubsDataLock.RLock()
 			defer udmUe.SmSubsDataLock.RUnlock()
-			return udmUe.SessionManagementSubsData[snssaikey].DnnConfigurations, nil
+			smSubsData := udmUe.SessionManagementSubsData[snssaikey]
+			dnnConfigurations, _ := smSubsData.GetDnnConfigurationsOk()
+			return dnnConfigurations, nil
 		case snssai == "" && dnn != "":
 			return AllDnnConfigsbyDnn, nil
 		case snssai != "" && dnn != "":
@@ -545,14 +547,15 @@ func getNssaiProcedure(supi string, plmnID string, supportedFeatures string) (
 	}
 	defer closeResponseBody(logger.SdmLog, res, "QueryAmData")
 
-	if accessAndMobilitySubscriptionDataResp == nil || !accessAndMobilitySubscriptionDataResp.Nssai.IsSet() || accessAndMobilitySubscriptionDataResp.Nssai.Get() == nil {
+	nssai, ok := accessAndMobilitySubscriptionDataResp.GetNssaiOk()
+	if !ok || nssai == nil {
 		problemDetails := utils.ProblemDetailsDataNotFound()
 		problemDetails.SetDetail("nssai not found in access and mobility subscription data")
 		return nil, problemDetails
 	}
 
 	if res != nil && res.StatusCode == http.StatusOK {
-		return accessAndMobilitySubscriptionDataResp.Nssai.Get(), nil
+		return nssai, nil
 	}
 
 	return nil, utils.ProblemDetailsDataNotFound()
