@@ -189,6 +189,28 @@ func HandleRegistrationAmf3gppAccessRequest(request *httpwrapper.Request) *httpw
 	return httpwrapper.NewResponse(http.StatusNoContent, nil, nil)
 }
 
+// oldAmfDeregCallbackUri returns the callback URI on which to notify the old AMF that it no longer
+// serves the UE, or "" when there is no old AMF to notify. The UDM notifies only the old AMF
+// (TS 29.503 clause 5.3.2.2.2, TS 23.502 clause 4.2.2.2.2 step 14d): when the same AMF registers
+// again, for instance after a mobility or periodic registration update, there is no old AMF, and
+// notifying it would make it deregister the UE it is serving.
+func oldAmfDeregCallbackUri(oldAmfInstanceId, oldCallbackUri, newAmfInstanceId string) string {
+	if oldAmfInstanceId == newAmfInstanceId {
+		return ""
+	}
+	return oldCallbackUri
+}
+
+// amf3gppDeregReason returns why the old AMF is being deregistered for 3GPP access: a new AMF
+// serving the UE after an initial registration, or after a registration area change otherwise
+// (TS 29.503 clause 6.2.6.3.3, TS 23.502 clause 4.2.2.2.2 step 14d).
+func amf3gppDeregReason(registerRequest models.Amf3GppAccessRegistration) models.DeregistrationReason {
+	if registerRequest.GetInitialRegistrationInd() {
+		return models.DEREGISTRATIONREASON_UE_INITIAL_REGISTRATION
+	}
+	return models.DEREGISTRATIONREASON_UE_REGISTRATION_AREA_CHANGE
+}
+
 // RegistrationAmf3gppAccessProcedure TS 29.503 5.3.2.2.2
 func RegistrationAmf3gppAccessProcedure(registerRequest models.Amf3GppAccessRegistration, ueID string) (
 	header http.Header, response *models.Amf3GppAccessRegistration, problemDetails *models.ProblemDetails,
@@ -197,8 +219,9 @@ func RegistrationAmf3gppAccessProcedure(registerRequest models.Amf3GppAccessRegi
 	callbackOldUri := ""
 	if udmContext.UDM_Self().UdmAmf3gppRegContextExists(ueID) {
 		ue, _ := udmContext.UDM_Self().UdmUeFindBySupi(ueID)
-		if ue.Amf3GppAccessRegistration != nil {
-			callbackOldUri = ue.Amf3GppAccessRegistration.GetDeregCallbackUri()
+		if old := ue.Amf3GppAccessRegistration; old != nil {
+			callbackOldUri = oldAmfDeregCallbackUri(old.GetAmfInstanceId(), old.GetDeregCallbackUri(),
+				registerRequest.GetAmfInstanceId())
 		}
 	}
 
@@ -225,7 +248,7 @@ func RegistrationAmf3gppAccessProcedure(registerRequest models.Amf3GppAccessRegi
 	// TS 23.502 4.2.2.2.2 14d: UDM initiate a Nudm_UECM_DeregistrationNotification to the old AMF
 	// corresponding to the same (e.g. 3GPP) access, if one exists
 	if callbackOldUri != "" {
-		deregistData := models.NewDeregistrationData(models.DEREGISTRATIONREASON_SUBSCRIPTION_WITHDRAWN)
+		deregistData := models.NewDeregistrationData(amf3gppDeregReason(registerRequest))
 		deregistData.SetAccessType(models.ACCESSTYPE__3_GPP_ACCESS)
 		callback.SendOnDeregistrationNotification3gpp(callbackOldUri, *deregistData) // Deregistration Notify Triggered
 
@@ -262,8 +285,9 @@ func RegisterAmfNon3gppAccessProcedure(registerRequest models.AmfNon3GppAccessRe
 	callbackOldUri := ""
 	if udmContext.UDM_Self().UdmAmfNon3gppRegContextExists(ueID) {
 		ue, _ := udmContext.UDM_Self().UdmUeFindBySupi(ueID)
-		if ue.AmfNon3GppAccessRegistration != nil {
-			callbackOldUri = ue.AmfNon3GppAccessRegistration.GetDeregCallbackUri()
+		if old := ue.AmfNon3GppAccessRegistration; old != nil {
+			callbackOldUri = oldAmfDeregCallbackUri(old.GetAmfInstanceId(), old.GetDeregCallbackUri(),
+				registerRequest.GetAmfInstanceId())
 		}
 	}
 
@@ -290,7 +314,10 @@ func RegisterAmfNon3gppAccessProcedure(registerRequest models.AmfNon3GppAccessRe
 	// TS 23.502 4.2.2.2.2 14d: UDM initiate a Nudm_UECM_DeregistrationNotification to the old AMF
 	// corresponding to the same (e.g. 3GPP) access, if one exists
 	if callbackOldUri != "" {
-		deregistData := models.NewDeregistrationData(models.DEREGISTRATIONREASON_SUBSCRIPTION_WITHDRAWN)
+		// A non-3GPP registration carries no initialRegistrationInd and has no registration area
+		// to change, so a new AMF here always serves the UE after a registration over non-3GPP
+		// access.
+		deregistData := models.NewDeregistrationData(models.DEREGISTRATIONREASON_UE_INITIAL_REGISTRATION)
 		deregistData.SetAccessType(models.ACCESSTYPE_NON_3_GPP_ACCESS)
 		callback.SendOnDeregistrationNotificationNon3gpp(callbackOldUri, *deregistData) // Deregistration Notify Triggered
 
