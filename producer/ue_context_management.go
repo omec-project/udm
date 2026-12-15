@@ -216,8 +216,11 @@ func RegistrationAmf3gppAccessProcedure(registerRequest models.Amf3GppAccessRegi
 	header http.Header, response *models.Amf3GppAccessRegistration, problemDetails *models.ProblemDetails,
 ) {
 	// TODO: EPS interworking with N26 is not supported yet in this stage
+	// Whether the registration exists decides the success response (TS 29.503 clause 5.3.2.2.2
+	// steps 2a and 2b), independently of whether there is an old AMF to notify.
+	registrationExists := udmContext.UDM_Self().UdmAmf3gppRegContextExists(ueID)
 	callbackOldUri := ""
-	if udmContext.UDM_Self().UdmAmf3gppRegContextExists(ueID) {
+	if registrationExists {
 		ue, _ := udmContext.UDM_Self().UdmUeFindBySupi(ueID)
 		if old := ue.Amf3GppAccessRegistration; old != nil {
 			callbackOldUri = oldAmfDeregCallbackUri(old.GetAmfInstanceId(), old.GetDeregCallbackUri(),
@@ -251,7 +254,8 @@ func RegistrationAmf3gppAccessProcedure(registerRequest models.Amf3GppAccessRegi
 		deregistData := models.NewDeregistrationData(amf3gppDeregReason(registerRequest))
 		deregistData.SetAccessType(models.ACCESSTYPE__3_GPP_ACCESS)
 		callback.SendOnDeregistrationNotification3gpp(callbackOldUri, *deregistData) // Deregistration Notify Triggered
-
+	}
+	if registrationExists {
 		return nil, nil, nil
 	}
 	header = make(http.Header)
@@ -282,8 +286,11 @@ func HandleRegisterAmfNon3gppAccessRequest(request *httpwrapper.Request) *httpwr
 func RegisterAmfNon3gppAccessProcedure(registerRequest models.AmfNon3GppAccessRegistration, ueID string) (
 	header http.Header, response *models.AmfNon3GppAccessRegistration, problemDetails *models.ProblemDetails,
 ) {
+	// Whether the registration exists decides the success response (TS 29.503 clause 5.3.2.2.3
+	// steps 2a and 2b), independently of whether there is an old AMF to notify.
+	registrationExists := udmContext.UDM_Self().UdmAmfNon3gppRegContextExists(ueID)
 	callbackOldUri := ""
-	if udmContext.UDM_Self().UdmAmfNon3gppRegContextExists(ueID) {
+	if registrationExists {
 		ue, _ := udmContext.UDM_Self().UdmUeFindBySupi(ueID)
 		if old := ue.AmfNon3GppAccessRegistration; old != nil {
 			callbackOldUri = oldAmfDeregCallbackUri(old.GetAmfInstanceId(), old.GetDeregCallbackUri(),
@@ -320,7 +327,8 @@ func RegisterAmfNon3gppAccessProcedure(registerRequest models.AmfNon3GppAccessRe
 		deregistData := models.NewDeregistrationData(models.DEREGISTRATIONREASON_UE_INITIAL_REGISTRATION)
 		deregistData.SetAccessType(models.ACCESSTYPE_NON_3_GPP_ACCESS)
 		callback.SendOnDeregistrationNotificationNon3gpp(callbackOldUri, *deregistData) // Deregistration Notify Triggered
-
+	}
+	if registrationExists {
 		return nil, nil, nil
 	}
 	header = make(http.Header)
