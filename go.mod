@@ -8,9 +8,9 @@ require (
 	github.com/omec-project/openapi/v2 v2.8.0
 	github.com/omec-project/util v1.10.6
 	github.com/prometheus/client_golang v1.25.0
-	github.com/urfave/cli/v3 v3.14.0
+	github.com/urfave/cli/v3 v3.15.2
 	go.uber.org/zap v1.28.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 )
 
 require (
